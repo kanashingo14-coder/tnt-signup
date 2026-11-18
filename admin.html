@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>TNT 管理者ページ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fff8f1; --card:#fff; --text:#4a3b31; --muted:#9a897b;
+    --orange:#ff7a3d; --orange-dark:#e8611f; --orange-soft:#ffe4d1;
+    --amber:#e8a33d; --amber-dark:#c97f1e; --amber-soft:#fbe8c8;
+    --green:#1a8f4f; --green-soft:#e6f6ec; --red:#c0392b; --red-soft:#fdeceb;
+    --gray:#eee9e4; --gray-text:#7a716a; --border:#f1ddc9;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",-apple-system,BlinkMacSystemFont,sans-serif;
+       background:linear-gradient(180deg,#fff8f1 0%,#fff3e6 100%);color:var(--text);line-height:1.65;font-size:15px;}
+  .wrap{max-width:720px;margin:0 auto;padding:16px 14px 90px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+  .brand{font-weight:900;color:var(--orange-dark);background:var(--orange-soft);padding:6px 16px;border-radius:999px;font-size:15px;letter-spacing:.04em;text-decoration:none;}
+  .me{font-size:12px;color:var(--muted);}
+  nav.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+  nav.tabs a{font-size:13px;font-weight:700;text-decoration:none;color:var(--text);background:var(--card);border:1px solid var(--border);padding:7px 14px;border-radius:999px;}
+  nav.tabs a.on{background:var(--orange);color:#fff;border-color:var(--orange);}
+  h1{font-size:19px;margin:6px 0 12px;}
+  h2{font-size:15px;color:var(--orange-dark);border-left:6px solid var(--orange);padding-left:10px;margin:26px 0 10px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 16px;margin-bottom:12px;box-shadow:0 3px 12px rgba(232,97,31,.05);}
+  .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;}
+  .ev-date{font-weight:900;font-size:17px;}
+  .meta{color:var(--muted);font-size:12.5px;}
+  .badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 10px;border-radius:999px;margin-right:4px;}
+  .b-orange{background:var(--orange-soft);color:var(--orange-dark);}
+  .b-amber{background:var(--amber-soft);color:var(--amber-dark);}
+  .b-green{background:var(--green-soft);color:var(--green);}
+  .b-gray{background:var(--gray);color:var(--gray-text);}
+  .b-red{background:var(--red-soft);color:var(--red);}
+  .counts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;}
+  .counts span{background:#fffaf4;border:1px solid var(--border);padding:2px 9px;border-radius:8px;}
+  .btn{display:inline-block;font:inherit;font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px;border:none;cursor:pointer;text-decoration:none;text-align:center;}
+  .btn.primary{background:linear-gradient(135deg,#ff9a5c,var(--orange));color:#fff;box-shadow:0 3px 8px rgba(255,122,61,.3);}
+  .btn.amber{background:linear-gradient(135deg,#f0bb64,var(--amber));color:#fff;}
+  .btn.ghost{background:var(--gray);color:var(--text);}
+  .btn.danger{background:var(--red);color:#fff;}
+  .btn.small{font-size:12.5px;padding:6px 13px;}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none;}
+  .btn.wide{display:block;width:100%;}
+  .applicant{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-bottom:1px dashed var(--border);}
+  .applicant:last-child{border-bottom:none;}
+  .applicant label.chk{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-6px 0 -6px -6px;cursor:pointer;}
+  .applicant input[type=checkbox]{width:24px;height:24px;accent-color:var(--orange);}
+  .applicant .nm{font-weight:700;font-size:15.5px;}
+  .applicant .sub{font-size:12px;color:var(--muted);}
+  .applicant .main{flex:1;min-width:0;}
+  .applicant.cancelled .nm{text-decoration:line-through;color:var(--muted);}
+  .applicant .act{flex:0 0 auto;align-self:center;}
+  .sticky{position:sticky;top:0;z-index:5;background:#fff3e6;padding:8px 0;margin:0 -4px 8px;}
+  .selbar{background:#fff;border:2px solid var(--orange);border-radius:14px;padding:10px 14px;}
+  .selbar.over{border-color:var(--red);background:var(--red-soft);}
+  .selbar .big{font-size:20px;font-weight:900;color:var(--orange-dark);}
+  .selbar.over .big{color:var(--red);}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+  label.fl{display:block;font-weight:700;font-size:13px;margin:14px 0 4px;}
+  .hint{font-size:12px;color:var(--muted);font-weight:400;}
+  input[type=text],input[type=date],input[type=time],input[type=number],textarea,select{width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:#fffdfb;}
+  textarea{min-height:70px;}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--orange);border-color:var(--orange);}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+  .check{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;}
+  .check input{width:20px;height:20px;accent-color:var(--orange);}
+  .note{background:#fff3e0;border:1px solid #ffd9ae;border-radius:12px;padding:10px 13px;font-size:13px;margin:10px 0;}
+  .note.red{background:var(--red-soft);border-color:#f3b5ae;color:var(--red);}
+  .note.green{background:var(--green-soft);border-color:#bfe8cc;color:var(--green);}
+  .overlay{position:fixed;inset:0;background:rgba(60,40,30,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center;}
+  .modal{background:#fff;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px 24px;}
+  @media(min-width:640px){.overlay{align-items:center;}.modal{border-radius:20px;}}
+  .modal h3{margin:0 0 8px;font-size:17px;}
+  .names{font-size:13.5px;line-height:1.9;}
+  .names span{display:inline-block;background:var(--green-soft);color:var(--green);font-weight:700;border-radius:8px;padding:0 8px;margin:2px 3px 2px 0;}
+  .names.lose span{background:var(--gray);color:var(--gray-text);}
+  .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#4a3b31;color:#fff;padding:11px 18px;border-radius:12px;z-index:99;font-size:14px;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.25);}
+  .toast.err{background:var(--red);}
+  .center{text-align:center;}
+  .muted{color:var(--muted);}
+  .code{font-size:26px;font-weight:900;letter-spacing:.12em;color:var(--orange-dark);background:var(--orange-soft);border-radius:12px;padding:10px;text-align:center;margin:10px 0;user-select:all;}
+  .chip{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:8px;display:inline-block;margin:2px 4px 0 0;}
+  .chip.ok{background:var(--green-soft);color:var(--green);}
+  .chip.ng{background:var(--red-soft);color:var(--red);}
+  .chip.dup{background:var(--amber-soft);color:var(--amber-dark);}
+  .chip.gray{background:var(--gray);color:var(--gray-text);}
+  a{color:var(--orange-dark);}
+  .log li{margin-bottom:6px;font-size:13px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar"><a class="brand" href="#/">TNT 管理者ページ</a><span class="me" id="me"></span></div>
+  <div id="nav"></div>
+  <div id="app"><div class="card center">読み込み中...</div></div>
+</div>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+const SUPABASE_URL = "https://blyjdnsdsnjfqicqkivx.supabase.co";
+const API_URL = SUPABASE_URL + "/functions/v1/admin-api";
+const LIFF_ID = "2011071073-o2AntqDw";
+const DOW = ["日","月","火","水","木","金","土"];
+const TYPE_JP = { entry:"抽選待ち", signup:"参加確定", waitlist:"キャンセル待ち", not_selected:"非選出" };
+const OTHER_JP = { entry:"応募中", signup:"参加確定", waitlist:"待ち", not_selected:"非選出" };
+
+const $app = document.getElementById("app");
+const $nav = document.getElementById("nav");
+const $me = document.getElementById("me");
+const S = { name:"", events:null, detail:null, sel:new Set(), sheet:{}, sheetBusy:false, route:"" };
+
+// ---------- util ----------
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function todayJst(){ return new Date().toLocaleDateString("sv-SE", { timeZone:"Asia/Tokyo" }); }
+function fmtDate(d, withYear){
+  if (!d) return "";
+  const [y,m,dd] = d.split("-").map(Number);
+  const dow = DOW[new Date(Date.UTC(y, m-1, dd)).getUTCDay()];
+  return (withYear ? y + "/" : "") + m + "/" + dd + "(" + dow + ")";
+}
+function fmtTime(t){ return t ? String(t).slice(0,5) : ""; }
+function fmtTs(ts){
+  if (!ts) return "";
+  const d = new Date(ts);
+  const p = new Intl.DateTimeFormat("ja-JP", { timeZone:"Asia/Tokyo", month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit", hour12:false }).formatToParts(d);
+  const g = t => p.find(x => x.type === t)?.value;
+  return g("month") + "/" + g("day") + " " + g("hour") + ":" + g("minute");
+}
+function toast(msg, isErr){
+  const el = document.createElement("div");
+  el.className = "toast" + (isErr ? " err" : "");
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), isErr ? 6000 : 3500);
+}
+function setNav(active){
+  const items = [["#/","開催日一覧","list"],["#/new","＋ 開催日を追加","new"],["#/admins","管理者","admins"],["#/log","操作履歴","log"]];
+  $nav.innerHTML = `<nav class="tabs">` + items.map(([h,t,k]) => `<a href="${h}" class="${active===k?"on":""}">${t}</a>`).join("") + `</nav>`;
+}
+function loading(msg){ $app.innerHTML = `<div class="card center muted">${esc(msg || "読み込み中...")}</div>`; }
+
+// ---------- API ----------
+async function api(action, params){
+  let token = null;
+  try { token = liff.getAccessToken(); } catch (e) {}
+  let res, json;
+  try {
+    res = await fetch(API_URL, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ token, action, params: params || {} }) });
+    json = await res.json();
+  } catch (e) {
+    return { ok:false, error:"通信に失敗しました。電波の良い場所でもう一度お試しください。" };
+  }
+  if (res.status === 401) { json.auth = true; }
+  return json;
+}
+
+// ---------- modal ----------
+function openModal(html){
+  closeModal();
+  const ov = document.createElement("div");
+  ov.className = "overlay";
+  ov.id = "overlay";
+  ov.innerHTML = `<div class="modal">${html}</div>`;
+  ov.addEventListener("click", e => { if (e.target === ov) closeModal(); });
+  document.body.appendChild(ov);
+  return ov;
+}
+function closeModal(){ document.getElementById("overlay")?.remove(); }
+
+// ---------- phase ----------
+function phaseOf(ev, today){
+  if (ev.manually_closed) return { key:"closed", label:"手動締切", cls:"b-gray" };
+  if (ev.event_date < today) return { key:"past", label:"終了", cls:"b-gray" };
+  const lottery = ev.accept_start_date && ev.accept_end_date;
+  if (!lottery) return { key:"open", label:"先着受付", cls:"b-orange" };
+  if (today < ev.accept_start_date) return { key:"before", label:"受付開始前", cls:"b-gray" };
+  if (today <= ev.accept_end_date) return { key:"accepting", label:"抽選受付中", cls:"b-orange" };
+  if (Number(ev.entry_n) > 0) return { key:"need", label:"要：当選者の決定", cls:"b-red" };
+  return { key:"decided", label:"確定済み", cls:"b-green" };
+}
+
+// ---------- login / boot ----------
+async function boot(){
+  if (!window.liff) { $app.innerHTML = `<div class="card note red">LINEログインの部品を読み込めませんでした。通信状況を確認して、ページを再読み込みしてください。</div>`; return; }
+  try {
+    await liff.init({ liffId: LIFF_ID });
+  } catch (e) {
+    $app.innerHTML = `<div class="card note red">LINEログインの初期化に失敗しました（${esc(e && e.message || e)}）。<br>公式のLINEアプリ内、または通常のブラウザで開き直してください。</div>`;
+    return;
+  }
+  if (!liff.isLoggedIn()) {
+    $app.innerHTML = `<div class="card center"><p style="font-weight:700">管理者ページにはLINEログインが必要です</p>
+      <button class="btn primary wide" id="loginBtn">LINEでログインする</button></div>`;
+    document.getElementById("loginBtn").onclick = () => liff.login({ redirectUri: location.href.split("#")[0] });
+    return;
+  }
+  const w = await api("whoami");
+  if (!w.ok) {
+    if (w.auth) { $app.innerHTML = `<div class="card center"><p>${esc(w.error)}</p><button class="btn primary" id="reBtn">もう一度ログインする</button></div>`;
+      document.getElementById("reBtn").onclick = () => { try { liff.logout(); } catch (e) {} liff.login({ redirectUri: location.href.split("#")[0] }); }; return; }
+    $app.innerHTML = `<div class="card note red">${esc(w.error || "エラーが発生しました")}</div>`; return;
+  }
+  S.name = w.name;
+  $me.textContent = w.name + " さん";
+  if (!w.is_admin) { renderRegister(); return; }
+  window.addEventListener("hashchange", route);
+  route();
+}
+
+function renderRegister(){
+  $nav.innerHTML = "";
+  $app.innerHTML = `<div class="card">
+    <h1>管理者として登録</h1>
+    <p>このLINEアカウント（<b>${esc(S.name)}</b>）は、まだ管理者として登録されていません。</p>
+    <p class="muted" style="font-size:13px">すでに管理者の方から受け取った「招待コード」をお持ちの場合は、下に入力してください。コードは1回だけ使えて、24時間で期限切れになります。</p>
+    <label class="fl" for="codeIn">招待コード</label>
+    <input type="text" id="codeIn" placeholder="XXXXX-XXXXX" autocomplete="off" autocapitalize="characters">
+    <button class="btn primary wide" id="regBtn" style="margin-top:14px">登録する</button>
+  </div>`;
+  document.getElementById("regBtn").onclick = async () => {
+    const code = document.getElementById("codeIn").value;
+    const btn = document.getElementById("regBtn"); btn.disabled = true;
+    const r = await api("register_admin", { code });
+    btn.disabled = false;
+    if (r.ok) { toast("管理者として登録しました"); location.reload(); }
+    else toast(r.error || "登録できませんでした", true);
+  };
+}
+
+// ---------- router ----------
+function route(){
+  const h = location.hash || "#/";
+  closeModal();
+  let m;
+  if (h === "#/" || h === "#") return renderList();
+  if ((m = h.match(/^#\/event\/([0-9a-f-]{36})/i))) return renderEvent(m[1]);
+  if (h === "#/new") return renderForm(null);
+  if ((m = h.match(/^#\/edit\/([0-9a-f-]{36})/i))) return renderForm(m[1]);
+  if (h === "#/admins") return renderAdmins();
+  if (h === "#/log") return renderLog();
+  renderList();
+}
+
+// ---------- event list ----------
+async function renderList(){
+  setNav("list");
+  loading();
+  const r = await api("list_events");
+  if (!r.ok) return fail(r);
+  const today = todayJst();
+  const evs = r.events || [];
+  const upcoming = evs.filter(e => e.event_date >= today).sort((a,b) => a.event_date < b.event_date ? -1 : 1);
+  const past = evs.filter(e => e.event_date < today);
+  const card = ev => {
+    const ph = phaseOf(ev, today);
+    const lottery = ev.accept_start_date && ev.accept_end_date;
+    return `<a href="#/event/${ev.id}" style="text-decoration:none;color:inherit"><div class="card">
+      <div class="row"><div><div class="ev-date">${esc(fmtDate(ev.event_date, true))} ${esc(fmtTime(ev.start_time))}〜${esc(fmtTime(ev.end_time))}</div>
+        <div class="meta">${esc(ev.venue_name)}</div></div><span class="badge ${ph.cls}">${esc(ph.label)}</span></div>
+      ${lottery ? `<div class="meta" style="margin-top:4px">受付 ${esc(fmtDate(ev.accept_start_date))}〜${esc(fmtDate(ev.accept_end_date))}${ev.result_announce_date ? "／結果発表 " + esc(fmtDate(ev.result_announce_date)) : ""}</div>` : ""}
+      <div class="counts"><span>応募(抽選待ち) <b>${ev.entry_n}</b></span><span>参加確定 <b>${ev.signup_n}</b>/${ev.capacity}</span><span>キャンセル待ち <b>${ev.waitlist_n}</b></span><span>非選出 <b>${ev.not_selected_n}</b></span>${Number(ev.cancelled_n) ? `<span>キャンセル ${ev.cancelled_n}</span>` : ""}</div>
+      ${Number(ev.pending_notify) ? `<div style="margin-top:6px"><span class="badge b-amber">LINE通知 予約中 ${ev.pending_notify}件</span></div>` : ""}
+    </div></a>`;
+  };
+  $app.innerHTML = `<h1>開催日一覧</h1>` +
+    (upcoming.length ? upcoming.map(card).join("") : `<div class="card center muted">これからの開催日はありません</div>`) +
+    (past.length ? `<h2>過去の開催日（直近45日）</h2>` + past.map(card).join("") : "");
+}
+
+function fail(r){
+  if (r && r.auth) { $app.innerHTML = `<div class="card center"><p>${esc(r.error)}</p><button class="btn primary" onclick="location.reload()">再読み込み</button></div>`; return; }
+  $app.innerHTML = `<div class="card note red">${esc((r && r.error) || "エラーが発生しました")}</div><a class="btn ghost" href="#/">一覧に戻る</a>`;
+}
+
+// ---------- event detail ----------
+async function renderEvent(id){
+  setNav("list");
+  loading();
+  const d = await api("get_event", { event_id: id });
+  if (!d.ok) return fail(d);
+  S.detail = d; S.sel = new Set(); S.sheet = {};
+  drawEvent();
+}
+
+function typeLists(){
+  const sg = S.detail.signups;
+  const by = t => sg.filter(s => s.type === t && !s.cancelled_at);
+  return { entries: by("entry"), signups: by("signup"), waits: by("waitlist"), nsel: by("not_selected"), canc: sg.filter(s => s.cancelled_at) };
+}
+function sheetChip(s){
+  const st = S.sheet[s.id];
+  if (!st) return "";
+  if (st === "ok" || st === "fixed") return `<span class="chip ok">${st === "fixed" ? "シートを修正しました" : "シート反映済"}</span>`;
+  if (st === "missing") return `<span class="chip ng">シートに見つかりません</span>`;
+  if (st === "error") return `<span class="chip ng">シート確認エラー</span>`;
+  return "";
+}
+function othersChips(s){
+  return (s.others || []).map(o => `<span class="chip dup">${esc(fmtDate(o.date))}にも応募（${esc(OTHER_JP[o.type] || o.type)}）</span>`).join("");
+}
+function applicantRow(s, opts){
+  opts = opts || {};
+  return `<div class="applicant ${s.cancelled_at ? "cancelled" : ""}" data-id="${s.id}">
+    ${opts.check ? `<label class="chk"><input type="checkbox" class="selchk" data-id="${s.id}" ${S.sel.has(s.id) ? "checked" : ""} aria-label="${esc(s.nickname)}を当選にする"></label>` : ""}
+    <div class="main"><div class="nm">${esc(s.nickname)} <span class="sub">（${esc(s.line_name)}）</span></div>
+      <div class="sub">申込 ${esc(fmtTs(s.created_at))}${s.promoted_at ? ` ・ 繰り上げ ${esc(fmtTs(s.promoted_at))}` : ""}${s.cancelled_at ? ` ・ キャンセル ${esc(fmtTs(s.cancelled_at))}` : ""}${s.has_line ? "" : " ・ LINE未連携"}</div>
+      <div>${s.promoted_at ? `<span class="chip gray">繰り上げ</span>` : ""}${othersChips(s)}${sheetChip(s)}</div></div>
+    ${opts.act ? `<div class="act">${opts.act}</div>` : ""}
+  </div>`;
+}
+
+function drawEvent(){
+  const d = S.detail, ev = d.event, today = d.today;
+  const L = typeLists();
+  const ph = phaseOf({ ...ev, entry_n: L.entries.length }, today);
+  const remaining = ev.capacity - L.signups.length;
+  const lottery = ev.accept_start_date && ev.accept_end_date;
+  let html = `<a href="#/" class="meta">← 開催日一覧</a>
+  <div class="card" style="margin-top:6px">
+    <div class="row"><div class="ev-date">${esc(fmtDate(ev.event_date, true))} ${esc(fmtTime(ev.start_time))}〜${esc(fmtTime(ev.end_time))}</div><span class="badge ${ph.cls}">${esc(ph.label)}</span></div>
+    <div class="meta">${esc(ev.venue_name)}／定員 ${ev.capacity}名</div>
+    ${lottery ? `<div class="meta">受付 ${esc(fmtDate(ev.accept_start_date))}〜${esc(fmtDate(ev.accept_end_date))}${ev.result_date ? "／キャンセル待ち開始 " + esc(fmtDate(ev.result_date)) : ""}${ev.result_announce_date ? "／結果発表 " + esc(fmtDate(ev.result_announce_date)) : ""}</div>` : `<div class="meta">先着順の開催日</div>`}
+    <div class="tools"><a class="btn ghost small" href="#/edit/${ev.id}">設定を編集</a><button class="btn ghost small" id="sheetCheckBtn">スプレッドシートを確認</button></div>
+  </div>`;
+
+  if (d.pending_notify > 0) {
+    html += `<div class="note">当選者への<b>LINE通知が ${d.pending_notify}件 予約中</b>です（${esc(fmtDate(d.notify_on, true))} 0:00に自動送信）。<br>
+      <button class="btn amber small" id="notifyNowBtn" style="margin-top:6px">今すぐ送る</button></div>`;
+  }
+
+  // 抽選待ち
+  if (L.entries.length) {
+    const needDecision = ph.key === "need" || ph.key === "decided";
+    html += `<h2>抽選待ちの応募者（${L.entries.length}名）</h2>`;
+    if (ph.key === "accepting") html += `<div class="note">まだ抽選の受付期間中です（${esc(fmtDate(ev.accept_end_date))}まで）。受付終了後に決定することをおすすめします。</div>`;
+    html += `<div class="sticky"><div class="selbar" id="selbar"></div></div>`;
+    html += `<div class="card">` + L.entries.map(s => applicantRow(s, { check:true })).join("") + `</div>`;
+    html += `<div class="tools"><button class="btn ghost small" id="randBtn">ランダムで枠まで選ぶ</button><button class="btn ghost small" id="clearBtn">選択をすべて外す</button></div>
+      <button class="btn primary wide" id="decideBtn" style="margin-top:12px">選んだ人で決定する</button>
+      <p class="meta" style="margin-top:6px">決定すると、チェックの無い応募者は全員「非選出」になります。</p>`;
+  }
+
+  html += `<h2>参加確定（${L.signups.length}/${ev.capacity}名）</h2><div class="card">` +
+    (L.signups.length ? L.signups.map(s => applicantRow(s, { act:`<button class="btn danger small cancelBtn" data-id="${s.id}">キャンセル</button>` })).join("") : `<div class="muted center" style="padding:6px">まだいません</div>`) + `</div>`;
+
+  html += `<h2>キャンセル待ち（${L.waits.length}名）</h2><div class="card">` +
+    (L.waits.length ? L.waits.map(s => applicantRow(s, { act:`<button class="btn amber small promoteBtn" data-id="${s.id}">繰り上げ</button> <button class="btn ghost small cancelBtn" data-id="${s.id}">取消</button>` })).join("") : `<div class="muted center" style="padding:6px">いません</div>`) + `</div>`;
+
+  if (L.nsel.length) {
+    html += `<h2>非選出（${L.nsel.length}名）</h2><div class="card">` +
+      L.nsel.map(s => applicantRow(s, { act:`<button class="btn amber small promoteBtn" data-id="${s.id}">追加当選</button>` })).join("") + `</div>`;
+  }
+  if (L.canc.length) {
+    html += `<h2>キャンセル済み（${L.canc.length}名）</h2><div class="card">` + L.canc.map(s => applicantRow(s, {})).join("") + `</div>`;
+  }
+  if (remaining < 0) html += `<div class="note red">参加確定が定員を ${-remaining}名 超えています。</div>`;
+  $app.innerHTML = html;
+  updateSelUI();
+}
+
+function remainingSlots(){
+  const L = typeLists();
+  return S.detail.event.capacity - L.signups.length;
+}
+function updateSelUI(){
+  const bar = document.getElementById("selbar");
+  if (!bar) return;
+  const rem = remainingSlots();
+  const n = S.sel.size;
+  const over = n > rem;
+  bar.className = "selbar" + (over ? " over" : "");
+  bar.innerHTML = `<span class="big">${n}名 選択中</span> <span class="meta">／ 残り枠 ${Math.max(rem,0)}名（定員 ${S.detail.event.capacity}名）</span>${over ? `<div style="color:var(--red);font-weight:700;font-size:13px">定員を超えています。${n - rem}名 外してください</div>` : ""}`;
+  const btn = document.getElementById("decideBtn");
+  if (btn) btn.disabled = n === 0 || over;
+}
+
+// ---------- delegated clicks ----------
+document.addEventListener("change", e => {
+  if (e.target.classList && e.target.classList.contains("selchk")) {
+    const id = e.target.dataset.id;
+    if (e.target.checked) S.sel.add(id); else S.sel.delete(id);
+    updateSelUI();
+  }
+});
+document.addEventListener("click", e => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (t.id === "randBtn") return randomFill();
+  if (t.id === "clearBtn") { S.sel.clear(); document.querySelectorAll(".selchk").forEach(c => c.checked = false); updateSelUI(); return; }
+  if (t.id === "decideBtn") return openDecide();
+  if (t.id === "notifyNowBtn") return doNotifyNow();
+  if (t.id === "sheetCheckBtn") return doSheetCheck();
+  if (t.classList.contains("promoteBtn")) return openPromote(t.dataset.id);
+  if (t.classList.contains("cancelBtn")) return openCancel(t.dataset.id);
+});
+
+function randomFill(){
+  const rem = remainingSlots();
+  const L = typeLists();
+  const pool = L.entries.filter(s => !S.sel.has(s.id)).map(s => s.id);
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  while (S.sel.size < rem && pool.length) S.sel.add(pool.pop());
+  document.querySelectorAll(".selchk").forEach(c => c.checked = S.sel.has(c.dataset.id));
+  updateSelUI();
+  toast("ランダムで選びました。チェックを確認・調整してください");
+}
+
+// ---------- decide ----------
+function openDecide(){
+  const d = S.detail, ev = d.event, L = typeLists();
+  const winners = L.entries.filter(s => S.sel.has(s.id));
+  const losers = L.entries.filter(s => !S.sel.has(s.id));
+  const noLine = winners.filter(s => !s.has_line).length;
+  const defDate = ev.result_announce_date && ev.result_announce_date > d.today ? ev.result_announce_date : "";
+  const ov = openModal(`<h3>この内容で決定しますか？</h3>
+    <div class="note red" style="margin-top:0"><b>決定は取り消せません。</b>チェックの無い ${losers.length}名 は「非選出」になります。</div>
+    <div style="font-weight:700;margin-top:6px">当選 ${winners.length}名</div>
+    <div class="names">${winners.map(s => `<span>${esc(s.nickname)}</span>`).join("")}</div>
+    <div style="font-weight:700;margin-top:8px">非選出 ${losers.length}名</div>
+    <div class="names lose">${losers.length ? losers.map(s => `<span>${esc(s.nickname)}</span>`).join("") : `<span style="background:none">なし</span>`}</div>
+    <label class="fl">当選通知（LINE）を送るタイミング</label>
+    <div class="check"><input type="radio" name="when" id="whenLater" value="later" ${defDate ? "checked" : ""}><label for="whenLater">結果発表日の0:00に自動で送る</label></div>
+    <input type="date" id="annDate" value="${esc(defDate)}" style="margin:6px 0 8px 28px;width:calc(100% - 28px)">
+    <div class="check"><input type="radio" name="when" id="whenNow" value="now" ${defDate ? "" : "checked"}><label for="whenNow">今すぐ送る</label></div>
+    <p class="meta" style="margin:8px 0 0">※ サイト上の「当選」表示は、決定した時点で本人に見えます（通知だけが予約されます）。${noLine ? `<br>LINE未連携の ${noLine}名 には通知は届きません。` : ""}</p>
+    <div class="grid2" style="margin-top:14px"><button class="btn ghost" id="mCancel">戻る</button><button class="btn primary" id="mOk">決定する</button></div>`);
+  ov.querySelector("#mCancel").onclick = closeModal;
+  ov.querySelector("#annDate").addEventListener("focus", () => { ov.querySelector("#whenLater").checked = true; });
+  ov.querySelector("#mOk").onclick = async () => {
+    const later = ov.querySelector("#whenLater").checked;
+    const date = ov.querySelector("#annDate").value;
+    if (later && !date) { toast("結果発表日を入力してください", true); return; }
+    const btn = ov.querySelector("#mOk"); btn.disabled = true; btn.textContent = "処理中...";
+    const r = await api("finalize", { event_id: ev.id, winner_ids: winners.map(s => s.id), announce_date: later ? date : null });
+    if (!r.ok) { btn.disabled = false; btn.textContent = "決定する"; toast(r.error || "決定できませんでした", true); return; }
+    closeModal();
+    const deferred = r.notifications_deferred > 0;
+    toast(`決定しました（当選${r.winners}名／非選出${r.not_selected}名）${deferred ? "。LINE通知は予約済み" : "。LINE通知を送信しました"}`);
+    await renderEvent(ev.id);
+    toast("スプレッドシートへの反映は数十秒かかります。あとで「スプレッドシートを確認」を押してください");
+  };
+}
+
+// ---------- promote / cancel ----------
+function findSignup(id){ return S.detail.signups.find(s => s.id === id); }
+function openPromote(id){
+  const s = findSignup(id); if (!s) return;
+  const ev = S.detail.event;
+  const rem = remainingSlots();
+  const ov = openModal(`<h3>${esc(s.nickname)} さんを繰り上げ（参加確定）にしますか？</h3>
+    <p class="meta">いまの種別：${esc(TYPE_JP[s.type])}　→　参加確定</p>
+    ${rem <= 0 ? `<div class="note red">いま参加確定は定員に達しています（${typeLists().signups.length}/${ev.capacity}名）。先にどなたかのキャンセルを登録してください。</div>` : `<div class="note" style="margin-top:0">参加確定は あと ${rem}名 の空きがあります。</div>`}
+    <div class="check"><input type="checkbox" id="pNotify" ${s.has_line ? "" : "disabled"}><label for="pNotify">本人にLINEで繰り上げ通知を送る${s.has_line ? "" : "（LINE未連携のため送れません）"}</label></div>
+    <p class="meta" style="margin-top:8px">スプレッドシートの種別は「当選（参加）」に更新されます。個別にLINEで連絡する運用の場合は、チェックを外したままにしてください。</p>
+    <div class="grid2" style="margin-top:14px"><button class="btn ghost" id="mCancel">戻る</button><button class="btn amber" id="mOk" ${rem <= 0 ? "disabled" : ""}>繰り上げる</button></div>`);
+  ov.querySelector("#mCancel").onclick = closeModal;
+  ov.querySelector("#mOk").onclick = async () => {
+    const btn = ov.querySelector("#mOk"); btn.disabled = true; btn.textContent = "処理中...";
+    const r = await api("promote", { signup_id: id, notify: ov.querySelector("#pNotify").checked });
+    if (!r.ok) { btn.disabled = false; btn.textContent = "繰り上げる"; toast(r.error || "できませんでした", true); return; }
+    closeModal(); toast(`${s.nickname}さんを参加確定にしました${r.notified ? "（LINE通知済み）" : ""}`);
+    renderEvent(S.detail.event.id);
+  };
+}
+function openCancel(id){
+  const s = findSignup(id); if (!s) return;
+  const ov = openModal(`<h3>${esc(s.nickname)} さんをキャンセル扱いにしますか？</h3>
+    <p class="meta">いまの種別：${esc(TYPE_JP[s.type])}</p>
+    <div class="note" style="margin-top:0">スプレッドシートの「キャンセル(手動)」列に「キャンセル」と記入されます。<b>元に戻せません。</b></div>
+    <div class="grid2" style="margin-top:14px"><button class="btn ghost" id="mCancel">戻る</button><button class="btn danger" id="mOk">キャンセルにする</button></div>`);
+  ov.querySelector("#mCancel").onclick = closeModal;
+  ov.querySelector("#mOk").onclick = async () => {
+    const btn = ov.querySelector("#mOk"); btn.disabled = true; btn.textContent = "処理中...";
+    const r = await api("cancel", { signup_id: id });
+    if (!r.ok) { btn.disabled = false; btn.textContent = "キャンセルにする"; toast(r.error || "できませんでした", true); return; }
+    closeModal(); toast(`${s.nickname}さんをキャンセルにしました`);
+    renderEvent(S.detail.event.id);
+  };
+}
+async function doNotifyNow(){
+  const ev = S.detail.event;
+  const ov = openModal(`<h3>当選通知を今すぐ送りますか？</h3><p>予約中のLINE通知（${S.detail.pending_notify}件）を、結果発表日を待たずに今すぐ送信します。</p>
+    <div class="grid2" style="margin-top:14px"><button class="btn ghost" id="mCancel">戻る</button><button class="btn amber" id="mOk">今すぐ送る</button></div>`);
+  ov.querySelector("#mCancel").onclick = closeModal;
+  ov.querySelector("#mOk").onclick = async () => {
+    const btn = ov.querySelector("#mOk"); btn.disabled = true; btn.textContent = "送信中...";
+    const r = await api("notify_now", { event_id: ev.id });
+    if (!r.ok) { btn.disabled = false; btn.textContent = "今すぐ送る"; toast(r.error || "送れませんでした", true); return; }
+    closeModal(); toast(`${r.sent}件のLINE通知を送信しました`); renderEvent(ev.id);
+  };
+}
+
+// ---------- spreadsheet check ----------
+async function doSheetCheck(){
+  if (S.sheetBusy) return;
+  S.sheetBusy = true;
+  const ev = S.detail.event;
+  const btn = document.getElementById("sheetCheckBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "確認中...（30秒ほどかかります）"; }
+  const r = await api("sheet_check", { event_id: ev.id });
+  S.sheetBusy = false;
+  if (!r.ok) { toast(r.error || "確認できませんでした", true); drawEvent(); return; }
+  S.sheet = {}; r.results.forEach(x => S.sheet[x.id] = x.status);
+  drawEvent();
+  const bad = r.results.filter(x => x.status !== "ok");
+  if (!bad.length) { toast(`スプレッドシートに ${r.results.length}件すべて反映されています`); return; }
+  const ov = openModal(`<h3>スプレッドシートに反映されていない行があります</h3>
+    <p>${bad.length}件が見つかりませんでした（赤い表示）。種別が古いままの場合は、下のボタンで自動的に直せます。</p>
+    <div class="note">シート側で「呼び名」や「登録名」を書き換えていたり、行を削除していると、自動では直せません。その場合は名前を確認してください（印は F列より右の別の列に付けるのがおすすめです）。</div>
+    <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="mCancel">閉じる</button><button class="btn primary" id="mOk">自動で直す</button></div>`);
+  ov.querySelector("#mCancel").onclick = closeModal;
+  ov.querySelector("#mOk").onclick = async () => {
+    const b = ov.querySelector("#mOk"); b.disabled = true; b.textContent = "直しています...";
+    const rr = await api("sheet_resync", { event_id: ev.id, signup_ids: bad.map(x => x.id) });
+    closeModal();
+    if (!rr.ok) { toast(rr.error || "できませんでした", true); return; }
+    rr.results.forEach(x => S.sheet[x.id] = x.status);
+    drawEvent();
+    const still = rr.results.filter(x => x.status !== "ok" && x.status !== "fixed").length;
+    toast(still ? `${rr.results.length - still}件を修正、${still}件は直せませんでした` : `${rr.results.length}件を修正しました`, !!still);
+  };
+}
+
+// ---------- event form ----------
+const DEFAULT_BELONGINGS = "体育館シューズ(貸出はありません)、飲み物、着替え等";
+function mapQueryFromUrl(u){
+  try { const q = new URL(u).searchParams.get("query"); return q || ""; } catch (e) { return ""; }
+}
+async function renderForm(id){
+  setNav(id ? "list" : "new");
+  loading();
+  let ev = { fee:"¥1000", capacity:18, belongings:DEFAULT_BELONGINGS, is_holiday:false, manually_closed:false };
+  let hasSignups = false;
+  if (id) {
+    const d = await api("get_event", { event_id: id });
+    if (!d.ok) return fail(d);
+    ev = d.event; hasSignups = d.signups.length > 0;
+  }
+  const initQuery = id ? mapQueryFromUrl(ev.venue_map_url) : "";
+  const v = k => esc(ev[k] ?? "");
+  const tm = k => esc(fmtTime(ev[k]));
+  $app.innerHTML = `<a href="${id ? "#/event/" + id : "#/"}" class="meta">← 戻る</a>
+  <h1>${id ? "開催日の編集" : "開催日の追加"}</h1>
+  ${id && hasSignups ? `<div class="note">応募がある開催日は、日付を変更できません（スプレッドシートの日付タブと対応しているため）。</div>` : ""}
+  <div class="card"><form id="evForm" autocomplete="off">
+    <label class="fl">開催日</label><input type="date" id="f_date" value="${v("event_date")}" ${id && hasSignups ? "disabled" : ""}>
+    <div class="grid3"><div><label class="fl">集合</label><input type="time" id="f_gather" value="${tm("gather_time")}"></div>
+      <div><label class="fl">開始</label><input type="time" id="f_start" value="${tm("start_time")}"></div>
+      <div><label class="fl">終了</label><input type="time" id="f_end" value="${tm("end_time")}"></div></div>
+    <label class="fl">会場名 <span class="hint">（例：落合第四小学校 体育館）</span></label><input type="text" id="f_venue" value="${v("venue_name")}">
+    <label class="fl">地図の検索ワード <span class="hint">（住所＋施設名。Googleマップで検索されます）</span></label><input type="text" id="f_map" value="${esc(initQuery)}" placeholder="東京都新宿区下落合2-9-34 新宿区立落合第四小学校">
+    <label class="fl">最寄り駅 <span class="hint">（例：高田馬場駅 徒歩8分）</span></label><input type="text" id="f_station" value="${v("nearest_station")}">
+    <div class="grid2"><div><label class="fl">参加費</label><input type="text" id="f_fee" value="${v("fee")}"></div>
+      <div><label class="fl">定員</label><input type="number" id="f_cap" min="1" value="${v("capacity")}"></div></div>
+    <label class="fl">持ち物</label><textarea id="f_belong">${v("belongings")}</textarea>
+    <div class="check"><input type="checkbox" id="f_holiday" ${ev.is_holiday ? "checked" : ""}><label for="f_holiday">祝日（日付を赤字で表示）</label></div>
+
+    <h2 style="margin-top:22px">抽選の設定</h2>
+    <div class="grid2"><div><label class="fl">受付開始日</label><input type="date" id="f_as" value="${v("accept_start_date")}"></div>
+      <div><label class="fl">受付終了日</label><input type="date" id="f_ae" value="${v("accept_end_date")}"></div></div>
+    <label class="fl">キャンセル待ちの開始日 <span class="hint">（空欄＝受付終了の翌日から。この日から、未応募の人もキャンセル待ちに申し込めます）</span></label>
+    <input type="date" id="f_rd" value="${v("result_date")}">
+    <label class="fl">結果発表日 <span class="hint">（当選通知LINEを送る日。決定時に変更もできます。空欄＝決定と同時に通知）</span></label>
+    <input type="date" id="f_ra" value="${v("result_announce_date")}">
+    <div class="check" style="margin-top:16px"><input type="checkbox" id="f_closed" ${ev.manually_closed ? "checked" : ""}><label for="f_closed">受付を手動で締め切る（以降の新規申込みを停止）</label></div>
+    <button class="btn primary wide" type="submit" style="margin-top:20px">${id ? "保存する" : "追加する"}</button>
+  </form></div>`;
+  const start = document.getElementById("f_start"), gather = document.getElementById("f_gather");
+  start.addEventListener("change", () => {
+    if (!gather.value && start.value) {
+      const [h, m] = start.value.split(":").map(Number); const t = h * 60 + m - 10;
+      gather.value = String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+    }
+  });
+  document.getElementById("evForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const g = k => document.getElementById(k).value.trim();
+    const q = g("f_map");
+    let mapUrl = ev.venue_map_url || "";
+    if (q && q !== initQuery) mapUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+    if (!mapUrl) { toast("地図の検索ワードを入力してください", true); return; }
+    const data = {
+      event_date: id && hasSignups ? ev.event_date : g("f_date"),
+      gather_time: g("f_gather"), start_time: g("f_start"), end_time: g("f_end"),
+      venue_name: g("f_venue"), venue_map_url: mapUrl, nearest_station: g("f_station"),
+      fee: g("f_fee"), capacity: g("f_cap"), belongings: document.getElementById("f_belong").value.trim(),
+      is_holiday: document.getElementById("f_holiday").checked, manually_closed: document.getElementById("f_closed").checked,
+      accept_start_date: g("f_as"), accept_end_date: g("f_ae"), result_date: g("f_rd"), result_announce_date: g("f_ra"),
+    };
+    if (!id && !data.accept_start_date && !data.accept_end_date) {
+      if (!confirm("受付期間が空です。先着順の開催日として登録されます（抽選にはなりません）。よろしいですか？")) return;
+    }
+    const btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
+    const r = await api("upsert_event", { event_id: id, data });
+    btn.disabled = false;
+    if (!r.ok) { toast(r.error || "保存できませんでした", true); return; }
+    toast(id ? "保存しました" : "開催日を追加しました");
+    location.hash = "#/event/" + r.id;
+  });
+}
+
+// ---------- admins ----------
+async function renderAdmins(){
+  setNav("admins");
+  loading();
+  const r = await api("list_admins");
+  if (!r.ok) return fail(r);
+  $app.innerHTML = `<h1>管理者</h1>
+  <div class="card">` + r.admins.map(a => `<div class="applicant"><div class="main"><div class="nm">${esc(a.display_name || "(名前なし)")}${a.line_user_id === r.me ? ` <span class="chip gray">あなた</span>` : ""}</div>
+      <div class="sub">登録 ${esc(fmtTs(a.created_at))}${a.last_login_at ? " ・ 最終ログイン " + esc(fmtTs(a.last_login_at)) : ""}</div></div>
+      ${a.line_user_id === r.me ? "" : `<div class="act"><button class="btn ghost small rmAdmin" data-id="${esc(a.line_user_id)}" data-name="${esc(a.display_name || "")}">無効にする</button></div>`}</div>`).join("") + `</div>
+  <h2>管理者を追加する</h2>
+  <div class="card"><p style="margin-top:0">追加したい方に、下の「招待コード」と、このページのURLを伝えてください。その方がLINEでログインしてコードを入力すると、管理者になれます。</p>
+    <button class="btn primary wide" id="inviteBtn">招待コードを発行する</button><div id="inviteOut"></div></div>`;
+  document.getElementById("inviteBtn").onclick = async () => {
+    const b = document.getElementById("inviteBtn"); b.disabled = true;
+    const x = await api("create_invite");
+    b.disabled = false;
+    if (!x.ok) { toast(x.error || "発行できませんでした", true); return; }
+    document.getElementById("inviteOut").innerHTML = `<div class="code">${esc(x.code)}</div>
+      <p class="meta center">${x.hours}時間有効・1回だけ使えます。このページのURL：<br><b>${esc(location.href.split("#")[0])}</b></p>`;
+  };
+  document.querySelectorAll(".rmAdmin").forEach(btn => btn.onclick = () => {
+    const ov = openModal(`<h3>${esc(btn.dataset.name || "この方")} を管理者から外しますか？</h3><p class="meta">管理者ページに入れなくなります（あとで招待コードで再登録できます）。</p>
+      <div class="grid2" style="margin-top:14px"><button class="btn ghost" id="mCancel">戻る</button><button class="btn danger" id="mOk">外す</button></div>`);
+    ov.querySelector("#mCancel").onclick = closeModal;
+    ov.querySelector("#mOk").onclick = async () => {
+      const x = await api("remove_admin", { target_id: btn.dataset.id });
+      closeModal();
+      if (!x.ok) { toast(x.error || "できませんでした", true); return; }
+      toast("管理者から外しました"); renderAdmins();
+    };
+  });
+}
+
+// ---------- log ----------
+const ACTION_JP = { finalize:"抽選を確定", promote:"繰り上げ", cancel:"キャンセル", notify_now:"当選通知を今すぐ送信", create_event:"開催日を追加", update_event:"開催日を編集",
+  create_invite:"招待コードを発行", register:"管理者として登録", remove_admin:"管理者を無効化" };
+async function renderLog(){
+  setNav("log");
+  loading();
+  const r = await api("recent_audit");
+  if (!r.ok) return fail(r);
+  $app.innerHTML = `<h1>操作履歴</h1><div class="card"><ul class="log" style="padding-left:18px;margin:0">` +
+    (r.items.length ? r.items.map(i => {
+      const d = i.detail || {};
+      let extra = "";
+      if (i.action === "finalize") extra = `（当選${d.winners}名${d.announce_date ? "・通知予約 " + fmtDate(d.announce_date) : ""}）`;
+      else if (i.action === "promote" || i.action === "cancel") extra = `（${d.nickname || ""}）`;
+      return `<li><b>${esc(i.admin_name || "")}</b> ${esc(ACTION_JP[i.action] || i.action)}${i.event_date ? " " + esc(fmtDate(i.event_date)) + "分" : ""}${esc(extra)} <span class="meta">${esc(fmtTs(i.at))}</span></li>`;
+    }).join("") : `<li class="muted">まだありません</li>`) + `</ul></div>`;
+}
+
+boot();
+</script>
+</body>
+</html>
