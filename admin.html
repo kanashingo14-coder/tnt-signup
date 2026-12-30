@@ -66,7 +66,7 @@
   .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
   label.fl{display:block;font-weight:700;font-size:13px;margin:14px 0 4px;}
   .hint{font-size:12px;color:var(--muted);font-weight:400;}
-  input[type=text],input[type=date],input[type=time],input[type=number],textarea,select{width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:#fffdfb;}
+  input[type=password],input[type=text],input[type=date],input[type=time],input[type=number],textarea,select{width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:#fffdfb;}
   textarea{min-height:70px;}
   input:focus,textarea:focus,select:focus{outline:2px solid var(--primary);border-color:var(--primary);}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
@@ -95,6 +95,7 @@
   .chip.gray{background:var(--gray);color:var(--gray-text);}
   a{color:var(--primary-dark);}
   .log li{margin-bottom:6px;font-size:13px;}
+  .pv{white-space:pre-wrap;background:#e8f1ff;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:8px;line-height:1.6;}
 </style>
 </head>
 <body>
@@ -157,7 +158,7 @@ function toast(msg, isErr){
   setTimeout(() => el.remove(), isErr ? 6000 : 3500);
 }
 function setNav(active){
-  const items = [["#/","開催日一覧","list"],["#/new","＋ 開催日を追加","new"],["#/admins","管理者","admins"],["#/log","操作履歴","log"]];
+  const items = [["#/","開催日一覧","list"],["#/new","＋ 開催日を追加","new"],["#/admins","管理者","admins"],["#/settings","設定","settings"],["#/log","操作履歴","log"]];
   $nav.innerHTML = `<nav class="tabs">` + items.map(([h,t,k]) => `<a href="${h}" class="${active===k?"on":""}">${t}</a>`).join("") + `</nav>`;
 }
 function loading(msg){ $app.innerHTML = `<div class="card center muted">${esc(msg || "読み込み中...")}</div>`; }
@@ -262,6 +263,7 @@ function route(){
   if ((m = h.match(/^#\/edit\/([0-9a-f-]{36})/i))) return renderForm(m[1]);
   if (h === "#/admins") return renderAdmins();
   if (h === "#/log") return renderLog();
+  if (h === "#/settings") return renderSettings();
   renderList();
 }
 
@@ -657,9 +659,240 @@ async function renderAdmins(){
   });
 }
 
+// ---------- settings ----------
+const PH = ["{日付}", "{開始}", "{終了}", "{会場}", "{集合}"];
+const TPL_LABEL = { reminder: "前日リマインド", winner: "当選のお知らせ", promote: "繰り上げのお知らせ" };
+
+function tplBox(kind, text, withTest){
+  return `<div data-tpl="${kind}">
+    <textarea id="tpl_${kind}" rows="7" maxlength="1000">${esc(text)}</textarea>
+    <div class="tools" style="margin-top:6px"><span class="hint" style="align-self:center">差し込み：</span>${PH.map(p => `<button type="button" class="btn ghost small insPh" data-kind="${kind}" data-ph="${esc(p)}">${esc(p)}</button>`).join("")}</div>
+    <div class="tools">
+      <button type="button" class="btn ghost small tplPreview" data-kind="${kind}">👀 プレビュー</button>
+      ${withTest ? `<button type="button" class="btn ghost small tplTest" data-kind="${kind}">📩 自分にテスト送信</button>` : ""}
+      <button type="button" class="btn ghost small tplReset" data-kind="${kind}">標準の文面に戻す</button>
+    </div>
+    <div class="pv" id="pv_${kind}" style="display:none"></div>
+  </div>`;
+}
+function faqRow(q, a){
+  return `<div class="faqRow card" style="margin:8px 0;padding:10px 12px;background:#f7faff">
+    <label class="fl" style="margin-top:0">質問</label><input type="text" class="faqQ" maxlength="120" value="${esc(q)}">
+    <label class="fl">答え</label><textarea class="faqA" rows="3" maxlength="600">${esc(a)}</textarea>
+    <button type="button" class="btn ghost small rmRow" style="margin-top:8px">この項目を削除</button></div>`;
+}
+function cautRow(c){
+  return `<div class="cautRow card" style="margin:8px 0;padding:10px 12px;background:#f7faff">
+    <textarea class="cautT" rows="3" maxlength="500">${esc(c)}</textarea>
+    <button type="button" class="btn ghost small rmRow" style="margin-top:8px">この項目を削除</button></div>`;
+}
+function blockedHtml(items){
+  return items.length ? items.map(i => `<div class="applicant"><div class="main"><div class="nm">${esc(i.line_name)}</div>
+      <div class="sub">${i.reason ? esc(i.reason) + " ・ " : ""}登録 ${esc(fmtTs(i.created_at))}</div></div>
+      <div class="act"><button class="btn ghost small rmBlock" data-id="${esc(i.id)}" data-name="${esc(i.line_name)}">解除</button></div></div>`).join("")
+    : `<p class="muted" style="margin:6px 0">登録はありません</p>`;
+}
+async function renderSettings(){
+  setNav("settings");
+  loading();
+  const [r, b] = await Promise.all([api("get_settings"), api("blocked_list")]);
+  if (!r.ok) return fail(r);
+  const st = r.settings, site = st.site || {}, cred = st.cred || {};
+  const [hh, mm] = String(st.reminder_time || "18:00").split(":");
+  const mins = Array.from(new Set(["00", "15", "30", "45", mm])).sort();
+  const chip = ok => ok ? `<span class="chip ok">設定済み</span>` : `<span class="chip ng">未設定</span>`;
+  const ta = (id, label, val, rows, max, hint) => `<label class="fl" for="${id}">${label}${hint ? ` <span class="hint">${hint}</span>` : ""}</label><textarea id="${id}" rows="${rows}" maxlength="${max}">${esc(val || "")}</textarea>`;
+  const inp = (id, label, val, max, hint) => `<label class="fl" for="${id}">${label}${hint ? ` <span class="hint">${hint}</span>` : ""}</label><input type="text" id="${id}" maxlength="${max}" value="${esc(val || "")}">`;
+
+  $app.innerHTML = `<h1>設定</h1>
+  <div class="note">ここで変えた内容は、保存するとすぐにホームページと通知に反映されます（ファイルのアップロードは不要です）。</div>
+
+  <h2>⏰ 前日リマインド</h2>
+  <div class="card">
+    <label class="check"><input type="checkbox" id="rm_on" ${st.reminder_enabled ? "checked" : ""}> リマインドを自動で送る</label>
+    <label class="fl">送る時刻 <span class="hint">日本時間</span></label>
+    <div class="grid2">
+      <select id="rm_h">${Array.from({ length: 24 }, (_, i) => `<option value="${String(i).padStart(2, "0")}" ${String(i).padStart(2, "0") === hh ? "selected" : ""}>${i}時</option>`).join("")}</select>
+      <select id="rm_m">${mins.map(m => `<option value="${m}" ${m === mm ? "selected" : ""}>${Number(m)}分</option>`).join("")}</select>
+    </div>
+    <p class="hint" style="margin:6px 0 0">送った日の「翌日」に開催される回の、参加確定の方に送ります。</p>
+    <label class="fl">リマインドの文面</label>
+    ${tplBox("reminder", st.tpl.reminder, true)}
+    <button class="btn primary wide" id="rm_save" style="margin-top:14px">リマインドの設定を保存</button>
+  </div>
+
+  <h2>🔗 リンク</h2>
+  <div class="card">
+    ${inp("lk_ig", "Instagram のURL", site.instagram_url, 300, "空にするとホームページから非表示になります")}
+    ${inp("lk_tk", "TikTok のURL", site.tiktok_url, 300, "空にするとホームページから非表示になります")}
+    ${inp("lk_line", "公式LINEのURL", st.line_url, 300, "友だち追加のURLなど。ホームページの「公式LINEはこちら」の行き先です")}
+    <button class="btn primary wide" id="lk_save" style="margin-top:14px">リンクを保存</button>
+  </div>
+
+  <h2>📝 サイトの文章</h2>
+  <div class="card">
+    <p class="hint" style="margin:0">**このように囲む**と太字になります。<b>{{公式LINE}}</b> と書くと「公式LINEはこちら」のリンクになります。HTMLは使えません。</p>
+    ${inp("tx_tag", "キャッチコピー（ロゴの下）", site.tagline, 60)}
+    ${inp("tx_sub", "サブタイトル", site.subtitle, 80)}
+    ${ta("tx_notice", "ホーム上部の案内文", site.home_notice, 5, 800, "空にすると非表示")}
+    <label class="fl">よくある質問（FAQ）</label>
+    <div id="faqList">${(site.faq || []).map(f => faqRow(f.q, f.a)).join("")}</div>
+    <button type="button" class="btn ghost small" id="faqAdd">＋ 質問を追加</button>
+    ${ta("tx_faqnote", "FAQの下の一文", site.faq_note, 3, 400)}
+    ${ta("tx_evnote", "開催日ページの案内（持ち物の下）", site.event_note, 3, 600, "空にすると非表示")}
+    <label class="fl">注意事項</label>
+    <div id="cautList">${(site.cautions || []).map(cautRow).join("")}</div>
+    <button type="button" class="btn ghost small" id="cautAdd">＋ 項目を追加</button>
+    ${ta("tx_entry", "抽選の説明（応募画面）", site.entry_notice, 4, 600, "{結果日} は結果発表日に置き換わります")}
+    ${ta("tx_wait", "キャンセル待ちの説明（応募画面）", site.waitlist_notice, 3, 600)}
+    ${inp("tx_foot", "ページ最下部の表示", site.footer, 80)}
+    <button class="btn primary wide" id="tx_save" style="margin-top:14px">サイトの文章を保存</button>
+  </div>
+
+  <h2>📨 通知の文面</h2>
+  <div class="card">
+    <p class="hint" style="margin:0">LINEで送る通知の文章です。差し込みボタンを押すと、日付や会場が自動で入ります。</p>
+    <label class="fl">${TPL_LABEL.winner}</label>
+    ${tplBox("winner", st.tpl.winner, false)}
+    <label class="fl">${TPL_LABEL.promote}</label>
+    ${tplBox("promote", st.tpl.promote, false)}
+    <button class="btn primary wide" id="tp_save" style="margin-top:14px">通知の文面を保存</button>
+  </div>
+
+  <h2>🚫 申し込みブロック</h2>
+  <div class="card">
+    <p class="hint" style="margin:0">ここに登録した名前（オープンチャットの登録名）は、ホームページから申し込めなくなります。大文字小文字・前後の空白は区別しません。すでにある申し込みは変わりません。</p>
+    <div id="blockList">${blockedHtml(b.ok ? b.items : [])}</div>
+    <label class="fl">追加する登録名</label><input type="text" id="bl_name" maxlength="80" placeholder="オープンチャットの登録名">
+    <label class="fl">メモ <span class="hint">任意（理由など）</span></label><input type="text" id="bl_reason" maxlength="200">
+    <button class="btn primary wide" id="bl_add" style="margin-top:14px">ブロックに追加</button>
+  </div>
+
+  <h2>🔑 LINE・スプレッドシートの連携情報</h2>
+  <div class="card">
+    <div class="note red"><b>取り扱い注意：</b>公式LINEやスプレッドシートを作り直したときだけ入力してください。<b>間違った内容を保存すると、LINEログインや通知が止まります。</b>セキュリティのため、保存済みの値はここには表示されません。変えたい項目だけ入力してください（空欄は変更されません）。</div>
+    <p style="margin:6px 0">現在の状態：チャネルアクセストークン ${chip(cred.token)} ／ ログインのチャネルID ${chip(cred.channel_id)} ／ チャネルシークレット ${chip(cred.channel_secret)} ／ LIFF ID ${chip(cred.liff_id)} ／ シート連携URL ${chip(cred.sheets_webhook)}</p>
+    <label class="fl" for="cr_token">チャネルアクセストークン（長期） <span class="hint">LINE公式（Messaging API）</span></label>
+    <input type="password" id="cr_token" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label class="fl" for="cr_cid">LINEログインのチャネルID <span class="hint">10桁の数字</span></label>
+    <input type="text" id="cr_cid" autocomplete="off" inputmode="numeric" maxlength="10">
+    <label class="fl" for="cr_sec">LINEログインのチャネルシークレット</label>
+    <input type="password" id="cr_sec" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label class="fl" for="cr_liff">LIFF ID <span class="hint">例：1234567890-AbCdEfGh（先頭はチャネルIDと同じ）</span></label>
+    <input type="text" id="cr_liff" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30">
+    <label class="fl" for="cr_sheet">スプレッドシート連携URL <span class="hint">https://script.google.com/macros/s/…/exec</span></label>
+    <input type="password" id="cr_sheet" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="btn danger wide" id="cr_save" style="margin-top:14px">入力した項目を保存</button>
+  </div>`;
+
+  // ---- 共通 ----
+  const val = id => document.getElementById(id).value;
+  const save = async (btn, action, params, okMsg) => {
+    btn.disabled = true;
+    const x = await api(action, params);
+    btn.disabled = false;
+    if (!x.ok) { toast(x.error || "保存できませんでした", true); return null; }
+    if (okMsg !== null) toast(okMsg || "保存しました");
+    return x;
+  };
+  const delegate = (sel, fn) => document.querySelectorAll(sel).forEach(el => el.onclick = () => fn(el));
+
+  // 差し込み・プレビュー・テスト送信・標準に戻す
+  delegate(".insPh", btn => {
+    const t = document.getElementById("tpl_" + btn.dataset.kind);
+    const s = t.selectionStart ?? t.value.length, e = t.selectionEnd ?? s;
+    t.value = t.value.slice(0, s) + btn.dataset.ph + t.value.slice(e);
+    t.focus(); t.selectionStart = t.selectionEnd = s + btn.dataset.ph.length;
+  });
+  delegate(".tplPreview", async btn => {
+    const k = btn.dataset.kind, pv = document.getElementById("pv_" + k);
+    const x = await api("preview_tpl", { text: val("tpl_" + k) });
+    if (!x.ok) { toast(x.error || "プレビューできません", true); return; }
+    pv.style.display = ""; pv.textContent = x.text + "\n\n（直近の開催日の情報で表示しています）";
+  });
+  delegate(".tplTest", async btn => {
+    btn.disabled = true;
+    const x = await api("test_send", { text: val("tpl_" + btn.dataset.kind) });
+    btn.disabled = false;
+    toast(x.ok ? "あなたのLINEにテストを送りました" : (x.error || "送れませんでした"), !x.ok);
+  });
+  delegate(".tplReset", btn => {
+    document.getElementById("tpl_" + btn.dataset.kind).value = st.tpl_default[btn.dataset.kind];
+    toast("標準の文面を入れました。保存すると反映されます");
+  });
+
+  // リマインド
+  document.getElementById("rm_save").onclick = async e => {
+    const btn = e.currentTarget;
+    const a = await save(btn, "save_settings", { section: "reminder", data: { enabled: document.getElementById("rm_on").checked, time: val("rm_h") + ":" + val("rm_m") } }, null);
+    if (!a) return;
+    await save(btn, "save_settings", { section: "template", data: { kind: "reminder", text: val("tpl_reminder") } }, "リマインドの設定を保存しました");
+  };
+  // リンク
+  document.getElementById("lk_save").onclick = e => save(e.currentTarget, "save_settings", { section: "links", data: { instagram_url: val("lk_ig"), tiktok_url: val("lk_tk"), line_url: val("lk_line") } });
+  // サイトの文章（FAQ・注意事項は増減できる）
+  const bindRm = () => delegate(".rmRow", btn => btn.closest(".card").remove());
+  bindRm();
+  document.getElementById("faqAdd").onclick = () => { document.getElementById("faqList").insertAdjacentHTML("beforeend", faqRow("", "")); bindRm(); };
+  document.getElementById("cautAdd").onclick = () => { document.getElementById("cautList").insertAdjacentHTML("beforeend", cautRow("")); bindRm(); };
+  document.getElementById("tx_save").onclick = e => save(e.currentTarget, "save_settings", { section: "texts", data: {
+    tagline: val("tx_tag"), subtitle: val("tx_sub"), footer: val("tx_foot"),
+    home_notice: val("tx_notice"), faq_note: val("tx_faqnote"), event_note: val("tx_evnote"),
+    entry_notice: val("tx_entry"), waitlist_notice: val("tx_wait"),
+    faq: Array.from(document.querySelectorAll(".faqRow")).map(r => ({ q: r.querySelector(".faqQ").value, a: r.querySelector(".faqA").value })),
+    cautions: Array.from(document.querySelectorAll(".cautT")).map(x => x.value),
+  } });
+  // 通知の文面
+  document.getElementById("tp_save").onclick = async e => {
+    const btn = e.currentTarget;
+    for (const k of ["winner", "promote"]) {
+      if (!await save(btn, "save_settings", { section: "template", data: { kind: k, text: val("tpl_" + k) } }, k === "promote" ? "通知の文面を保存しました" : null)) return;
+    }
+  };
+  // ブロック
+  const bindBlock = () => delegate(".rmBlock", btn => {
+    const ov = openModal(`<h3>${esc(btn.dataset.name)} のブロックを解除しますか？</h3><p class="meta">この方はホームページから申し込めるようになります。</p>
+      <div class="grid2" style="margin-top:14px"><button class="btn ghost" id="mCancel">戻る</button><button class="btn danger" id="mOk">解除する</button></div>`);
+    ov.querySelector("#mCancel").onclick = closeModal;
+    ov.querySelector("#mOk").onclick = async () => {
+      const x = await api("blocked_remove", { id: btn.dataset.id });
+      closeModal();
+      if (!x.ok) { toast(x.error || "できませんでした", true); return; }
+      toast("ブロックを解除しました"); renderSettings();
+    };
+  });
+  bindBlock();
+  document.getElementById("bl_add").onclick = async e => {
+    const x = await save(e.currentTarget, "blocked_add", { line_name: val("bl_name"), reason: val("bl_reason") }, "ブロックに追加しました");
+    if (x) renderSettings();
+  };
+  // 連携情報（書き込み専用）
+  document.getElementById("cr_save").onclick = () => {
+    const params = { token: val("cr_token"), channel_id: val("cr_cid"), channel_secret: val("cr_sec"), liff_id: val("cr_liff"), sheets_webhook: val("cr_sheet") };
+    const labels = { token: "チャネルアクセストークン", channel_id: "ログインのチャネルID", channel_secret: "チャネルシークレット", liff_id: "LIFF ID", sheets_webhook: "シート連携URL" };
+    const filled = Object.keys(params).filter(k => params[k].trim());
+    if (!filled.length) { toast("変更する項目を入力してください", true); return; }
+    const ov = openModal(`<h3>連携情報を更新しますか？</h3>
+      <p class="meta">次の項目が新しい値に置き換わります：<br><b>${filled.map(k => esc(labels[k])).join("、")}</b></p>
+      <p class="meta" style="color:var(--red)">間違っているとLINEログインや通知が止まります。コピーした値に誤りがないか、もう一度ご確認ください。</p>
+      ${(params.channel_id.trim() || params.liff_id.trim()) ? `<p class="meta">ログイン関連（チャネルID・LIFF ID）を変える場合は、保存後にこのページを開き直して、もう一度LINEでログインしてください。</p>` : ""}
+      <div class="grid2" style="margin-top:14px"><button class="btn ghost" id="mCancel">戻る</button><button class="btn danger" id="mOk">更新する</button></div>`);
+    ov.querySelector("#mCancel").onclick = closeModal;
+    ov.querySelector("#mOk").onclick = async () => {
+      const x = await api("set_credentials", params);
+      closeModal();
+      if (!x.ok) { toast(x.error || "更新できませんでした", true); return; }
+      toast(x.bot_name ? `更新しました（公式LINE：${x.bot_name}）` : "更新しました");
+      if (params.channel_id.trim() || params.liff_id.trim()) setTimeout(() => location.reload(), 1800);
+      else renderSettings();
+    };
+  };
+}
+
 // ---------- log ----------
 const ACTION_JP = { finalize:"抽選を確定", promote:"繰り上げ", cancel:"キャンセル", notify_now:"当選通知を今すぐ送信", create_event:"開催日を追加", update_event:"開催日を編集",
-  create_invite:"招待コードを発行", register:"管理者として登録", remove_admin:"管理者を無効化" };
+  create_invite:"招待コードを発行", settings_links:"リンクを変更", settings_texts:"サイトの文章を変更", settings_reminder:"リマインド設定を変更",
+  settings_template:"通知の文面を変更", settings_credentials:"LINE・シート連携情報を更新", blocked_add:"申し込みブロックを追加", blocked_remove:"申し込みブロックを解除", register:"管理者として登録", remove_admin:"管理者を無効化" };
 async function renderLog(){
   setNav("log");
   loading();
